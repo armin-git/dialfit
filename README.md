@@ -1,6 +1,6 @@
 # DIALFIT — Horology Fitting Studio
 
-[![Built with Pollinations](https://img.shields.io/badge/Built%20with-Pollinations-d8b46c?style=flat-square&logo=sparkles&logoColor=14110b)](https://pollinations.ai)
+[![Made with pollinations.ai](https://raw.githubusercontent.com/pollinations/pollinations/main/packages/ui/src/brand/badge-made-with.svg)](https://pollinations.ai/?ref=badge)
 
 Try wristwatches, straps, and bracelets **on your own wrist before you buy** — powered directly by **Pollinations** image-editing models in the browser, with a companion **Chrome / Edge Manifest V3 browser extension**.
 
