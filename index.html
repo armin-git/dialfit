@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DIALFIT — Try Watches &amp; Straps On Your Wrist</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="atelier-glow" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a class="brand" href="./">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 28 28" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <circle cx="14" cy="14" r="10.5"/>
+          <path d="M14 7.5v6.5l4.2 2.4" stroke-linecap="round"/>
+          <path d="M11 2.2h6M11 25.8h6" stroke-linecap="round"/>
+        </svg>
+      </span>
+      <span class="brand-text">
+        <span class="brand-name">DIALFIT</span>
+        <span class="brand-sub">Horology Fitting Studio</span>
+      </span>
+    </a>
+
+    <nav class="topbar-actions">
+      <button type="button" class="btn-ghost" id="btnExtensionModal">
+        <span aria-hidden="true">🧩</span> Extension
+      </button>
+      <span class="key-pill hidden" id="keyPill">
+        <span class="dot"></span>
+        <span id="keyBalanceText">Connected</span>
+        <button type="button" class="pill-disconnect" id="btnDisconnect" title="Disconnect Pollinations key" aria-label="Disconnect key">×</button>
+      </span>
+      <button type="button" class="btn-brass-sm" id="btnConnect">Sign in with Pollinations</button>
+    </nav>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Rail: Inputs & Fit Calibration -->
+    <aside class="rail">
+      <div class="rail-intro">
+        <p class="eyebrow">Private Browser-Only Fitting</p>
+        <h1>Try it on your wrist before you buy.</h1>
+        <p class="muted">Compare case diameter, metal finish, and strap tone on your own wrist photo. Photos stay strictly in browser memory and are sent directly to Pollinations only when you click render.</p>
+      </div>
+
+      <div class="alert-bar hidden" id="alertBar" role="alert">
+        <span id="alertText"></span>
+        <button type="button" id="btnDismissAlert" aria-label="Dismiss">×</button>
+      </div>
+
+      <div class="extension-banner hidden" id="extensionBanner">
+        <span class="badge-gold">FROM EXTENSION</span>
+        <span id="extensionBannerText">Loaded product from shopping tab</span>
+      </div>
+
+      <!-- Step 1: Wrist -->
+      <section class="panel">
+        <div class="panel-head">
+          <span class="step-num">01</span>
+          <h2>Your Wrist</h2>
+          <div class="head-actions">
+            <button type="button" class="btn-mini" id="btnCamera">Camera</button>
+            <label class="btn-mini" for="wristFileInput">Upload</label>
+            <input type="file" id="wristFileInput" accept="image/*" hidden>
+          </div>
+        </div>
+
+        <div class="thumb-grid three" id="wristPresets">
+          <button type="button" class="thumb-card selected" data-wrist="assets/wrist-light.png" data-label="Light · Walnut">
+            <img src="assets/wrist-light.png" alt="Fair skin wrist reference">
+            <span>Fair</span>
+          </button>
+          <button type="button" class="thumb-card" data-wrist="assets/wrist-warm.png" data-label="Warm · Linen">
+            <img src="assets/wrist-warm.png" alt="Warm olive skin wrist reference">
+            <span>Warm</span>
+          </button>
+          <button type="button" class="thumb-card" data-wrist="assets/wrist-deep.png" data-label="Deep · Slate">
+            <img src="assets/wrist-deep.png" alt="Deep skin wrist reference">
+            <span>Deep</span>
+          </button>
+        </div>
+        <p class="micro-note" id="wristStatusText">Selected: Fair studio wrist (768×768)</p>
+      </section>
+
+      <!-- Step 2: Watch or Bracelet -->
+      <section class="panel">
+        <div class="panel-head">
+          <span class="step-num">02</span>
+          <h2>Watch or Bracelet</h2>
+          <div class="head-actions">
+            <label class="btn-mini" for="watchFileInput">Upload</label>
+            <input type="file" id="watchFileInput" accept="image/*" hidden>
+          </div>
+        </div>
+
+        <div class="thumb-grid four" id="watchPresets">
+          <button type="button" class="thumb-card selected" data-watch="assets/watch-field-38.png" data-title="Heritage Field 38" data-size="38mm">
+            <img src="assets/watch-field-38.png" alt="38mm Field watch">
+            <span>38mm Field</span>
+          </button>
+          <button type="button" class="thumb-card" data-watch="assets/watch-diver-42.png" data-title="Marina Diver 42" data-size="42mm">
+            <img src="assets/watch-diver-42.png" alt="42mm Dive watch">
+            <span>42mm Diver</span>
+          </button>
+          <button type="button" class="thumb-card" data-watch="assets/watch-dress-36.png" data-title="Atelier Dress 36" data-size="36mm">
+            <img src="assets/watch-dress-36.png" alt="36mm Gold dress watch">
+            <span>36mm Gold</span>
+          </button>
+          <button type="button" class="thumb-card" data-watch="assets/watch-chrono-44.png" data-title="Apex Chrono 44" data-size="44mm">
+            <img src="assets/watch-chrono-44.png" alt="44mm Titanium chronograph">
+            <span>44mm Chrono</span>
+          </button>
+        </div>
+
+        <div class="url-row">
+          <input type="url" id="watchUrlInput" placeholder="Paste direct watch image URL…">
+          <button type="button" class="btn-mini" id="btnLoadWatchUrl">Load</button>
+        </div>
+        <p class="micro-note" id="watchStatusText">Selected: Heritage Field 38 (38mm)</p>
+      </section>
+
+      <!-- Step 3: Fit Calibration -->
+      <section class="panel">
+        <div class="panel-head">
+          <span class="step-num">03</span>
+          <h2>Fit Calibration</h2>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>Wrist Circumference</span>
+            <span class="mono-val" id="wristSizeVal">17 cm</span>
+          </div>
+          <div class="chip-row" id="wristSizeChips">
+            <button type="button" class="chip" data-value="15 cm">15 cm</button>
+            <button type="button" class="chip active" data-value="17 cm">17 cm</button>
+            <button type="button" class="chip" data-value="19 cm">19 cm</button>
+            <button type="button" class="chip" data-value="21 cm">21 cm</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>Case Diameter</span>
+            <span class="mono-val" id="caseSizeVal">38mm</span>
+          </div>
+          <div class="chip-row" id="caseSizeChips">
+            <button type="button" class="chip" data-value="34mm">34mm</button>
+            <button type="button" class="chip" data-value="36mm">36mm</button>
+            <button type="button" class="chip active" data-value="38mm">38mm</button>
+            <button type="button" class="chip" data-value="40mm">40mm</button>
+            <button type="button" class="chip" data-value="42mm">42mm</button>
+            <button type="button" class="chip" data-value="44mm">44mm</button>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <label class="field">
+            <span>Wear Style</span>
+            <select id="fitStyleSelect">
+              <option value="classic centered just above the wrist bone">Classic centered</option>
+              <option value="snug and tailored higher up the forearm">Snug fit</option>
+              <option value="relaxed drape resting slightly toward the hand">Relaxed drape</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Lighting</span>
+            <select id="sceneSelect">
+              <option value="match original photo lighting naturally">Match photo</option>
+              <option value="warm natural café daylight">Daylight café</option>
+              <option value="crisp modern office desk lighting">Office desk</option>
+              <option value="golden hour sunset warm highlights">Golden hour</option>
+              <option value="soft luxury watch boutique spotlight">Boutique light</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Rendering Model <small class="quest-tag">Quest-credit eligible</small></span>
+          <select id="modelSelect">
+            <option value="black-forest-labs/flux.2-klein-4b">FLUX.2 Klein 4B — Fast (~$0.005)</option>
+            <option value="microsoft/mai-image-2.7-flash">MAI Image 2.7 Flash — Crisp (Token)</option>
+            <option value="black-forest-labs/flux.2-flex">FLUX.2 Flex — Studio Detail (~$0.0375)</option>
+          </select>
+        </label>
+
+        <button type="button" class="btn-primary" id="btnRender">
+          <span class="btn-label">Try It On My Wrist</span>
+          <span class="btn-cost" id="btnCostHint">~$0.005</span>
+        </button>
+        <p class="disclaimer-inline">AI visualization for style preview — not a millimeter-accurate sizing guarantee.</p>
+      </section>
+    </aside>
+
+    <!-- Center Stage: Mirror + Critique + Lookbook -->
+    <section class="stage">
+      <div class="mirror-card">
+        <div class="mirror-header">
+          <div class="mirror-title-group">
+            <span class="status-dot" id="stageStatusDot"></span>
+            <span id="stageStatusText">Ready · Choose wrist &amp; watch</span>
+          </div>
+          <div class="mirror-tools">
+            <button type="button" class="tool-btn" id="btnLoupe" disabled>Loupe 1×</button>
+            <button type="button" class="tool-btn" id="btnCritique" disabled>AI Fit Critique</button>
+            <button type="button" class="tool-btn" id="btnDownload" disabled>Save PNG</button>
+          </div>
+        </div>
+
+        <div class="mirror-viewport" id="mirrorViewport">
+          <!-- Preview before rendering -->
+          <div class="preview-pair" id="previewPair">
+            <figure class="pair-slot">
+              <img id="previewWristImg" src="assets/wrist-light.png" alt="Selected wrist">
+              <figcaption>WRIST · <span id="previewWristLabel">17 cm</span></figcaption>
+            </figure>
+            <div class="pair-plus" aria-hidden="true">+</div>
+            <figure class="pair-slot">
+              <img id="previewWatchImg" src="assets/watch-field-38.png" alt="Selected watch">
+              <figcaption><span id="previewWatchLabel">Heritage Field 38</span> · <span id="previewCaseLabel">38mm</span></figcaption>
+            </figure>
+          </div>
+
+          <!-- Before / After interactive slider after rendering -->
+          <div class="compare-wrap hidden" id="compareWrap">
+            <img id="beforeImg" class="compare-img before-img" alt="Original bare wrist">
+            <div class="after-clip" id="afterClip">
+              <img id="afterImg" class="compare-img after-img" alt="AI watch try-on result">
+            </div>
+            <div class="compare-divider" id="compareDivider" aria-hidden="true">
+              <span class="divider-handle">↔</span>
+            </div>
+            <span class="img-badge left">BEFORE</span>
+            <span class="img-badge right">TRY-ON</span>
+            <input type="range" id="compareRange" class="compare-range" min="0" max="100" value="62" aria-label="Before and after comparison slider">
+          </div>
+
+          <!-- Side-by-side compare two lookbook renders -->
+          <div class="ab-wrap hidden" id="abWrap">
+            <figure class="ab-slot">
+              <img id="abImgA" alt="Look A">
+              <figcaption id="abLabelA">A</figcaption>
+            </figure>
+            <figure class="ab-slot">
+              <img id="abImgB" alt="Look B">
+              <figcaption id="abLabelB">B</figcaption>
+            </figure>
+            <button type="button" class="btn-mini ab-close" id="btnCloseAB">Back to Mirror</button>
+          </div>
+
+          <!-- Loading Overlay -->
+          <div class="loading-overlay hidden" id="loadingOverlay" aria-live="polite">
+            <div class="watch-spinner" aria-hidden="true"></div>
+            <p class="loading-title" id="loadingTitle">Fitting watch onto wrist…</p>
+            <p class="loading-sub" id="loadingSub">Blending lighting, lugs, and strap perspective</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Optional AI Fit & Style Critique Card -->
+      <div class="critique-card hidden" id="critiqueCard">
+        <div class="critique-head">
+          <div>
+            <p class="eyebrow">AI Style &amp; Proportion Read</p>
+            <h3 id="critiqueVerdict">—</h3>
+          </div>
+          <div class="score-ring">
+            <span class="score-val" id="critiqueScore">—</span>
+            <span class="score-sub" id="critiqueLabel">Proportion</span>
+          </div>
+        </div>
+        <div class="critique-grid">
+          <div class="critique-item">
+            <span class="c-label">Metal &amp; Skin Harmony</span>
+            <p id="critiqueMetal">—</p>
+          </div>
+          <div class="critique-item">
+            <span class="c-label">Best Occasions</span>
+            <p id="critiqueOccasion">—</p>
+          </div>
+          <div class="critique-item full">
+            <span class="c-label">Watchmaker Tip</span>
+            <p id="critiqueTip">—</p>
+          </div>
+        </div>
+        <p class="micro-note">Generated by <code>openai/gpt-6-luna</code> from this preview image — treat as style guidance, not exact caliper sizing.</p>
+      </div>
+
+      <!-- Lookbook Tray -->
+      <div class="lookbook-card">
+        <div class="lookbook-head">
+          <div>
+            <h3>Comparison Tray <span class="count-pill" id="lookbookCount">0 / 4</span></h3>
+            <p class="micro-note">Render multiple sizes or metals, then compare any two side-by-side.</p>
+          </div>
+          <div class="head-actions">
+            <button type="button" class="btn-mini" id="btnCompareAB" disabled>Compare A vs B</button>
+            <button type="button" class="btn-mini" id="btnExportAB" disabled>Export Sheet</button>
+          </div>
+        </div>
+        <div class="lookbook-strip" id="lookbookStrip">
+          <div class="lookbook-empty">Your rendered try-ons will appear here for instant side-by-side comparison.</div>
+        </div>
+      </div>
+
+      <footer class="studio-footer">
+        <span>Built with <a href="https://pollinations.ai" target="_blank" rel="noopener">Pollinations</a> · Your wrist photo stays in memory</span>
+        <span class="mono-dim" id="lastMeta">No render yet</span>
+      </footer>
+    </section>
+  </main>
+
+  <!-- Camera Modal -->
+  <div class="modal-backdrop hidden" id="cameraModal" role="dialog" aria-modal="true" aria-label="Capture wrist photo">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Capture Wrist Photo</h3>
+        <button type="button" class="modal-close" id="btnCloseCamera" aria-label="Close">×</button>
+      </div>
+      <div class="camera-box">
+        <video id="cameraVideo" autoplay playsinline muted></video>
+      </div>
+      <p class="micro-note">Hold your bare wrist flat in soft daylight, about 30 cm from the camera.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost" id="btnCancelCamera">Cancel</button>
+        <button type="button" class="btn-brass-sm" id="btnSnapCamera">Capture Wrist</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Browser Extension Modal -->
+  <div class="modal-backdrop hidden" id="extensionModal" role="dialog" aria-modal="true" aria-label="Browser extension guide">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>DIALFIT Browser Extension (MV3)</h3>
+        <button type="button" class="modal-close" id="btnCloseExtModal" aria-label="Close">×</button>
+      </div>
+      <p class="muted">Right-click any watch or bracelet image on any online store — or click the hover <strong>Try on Wrist</strong> badge — to launch this studio prefilled with that product.</p>
+      <ol class="ext-steps">
+        <li>Open <code>chrome://extensions</code> (or <code>edge://extensions</code>) and enable <strong>Developer mode</strong>.</li>
+        <li>Click <strong>Load unpacked</strong> and choose the <code>extension/</code> folder from the DIALFIT repository.</li>
+        <li>Browse any watch shop, hover over a product photo or right-click it, and pick <strong>Try on my wrist with DIALFIT</strong>.</li>
+      </ol>
+      <div class="modal-actions">
+        <a class="btn-ghost" href="https://github.com/armin-git/dialfit" target="_blank" rel="noopener">View Source Repo</a>
+        <button type="button" class="btn-brass-sm" id="btnCloseExtOk">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

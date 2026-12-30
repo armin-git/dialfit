@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>DIALFIT</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      width: 340px;
+      background: #0b0c10;
+      color: #f3efe6;
+      font: 13px/1.45 system-ui, -apple-system, sans-serif;
+      padding: 14px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .brand {
+      font-family: Georgia, serif;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: #ebd092;
+    }
+    .toggle {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: #a2a09a;
+      cursor: pointer;
+    }
+    .page-title {
+      font-size: 11px;
+      color: #a2a09a;
+      margin: 0 0 10px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      max-height: 220px;
+      overflow-y: auto;
+      margin-bottom: 10px;
+    }
+    .thumb {
+      border: 1.5px solid rgba(255,255,255,0.08);
+      border-radius: 8px;
+      overflow: hidden;
+      padding: 0;
+      background: #14171f;
+      cursor: pointer;
+    }
+    .thumb.selected {
+      border-color: #d8b46c;
+    }
+    .thumb img {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+      display: block;
+    }
+    .empty {
+      grid-column: 1 / -1;
+      padding: 18px 10px;
+      text-align: center;
+      color: #6f6e6a;
+      border: 1px dashed rgba(255,255,255,0.1);
+      border-radius: 8px;
+      font-size: 12px;
+    }
+    button.cta {
+      width: 100%;
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-weight: 700;
+      font-size: 13px;
+      color: #14110b;
+      background: linear-gradient(135deg, #ebd092, #d8b46c);
+      cursor: pointer;
+    }
+    button.cta:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .secondary {
+      display: block;
+      margin-top: 8px;
+      text-align: center;
+      color: #d8b46c;
+      font-size: 11px;
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <span class="brand">DIALFIT</span>
+    <label class="toggle">
+      <input type="checkbox" id="hoverToggle" checked>
+      Hover pill
+    </label>
+  </header>
+  <p class="page-title" id="pageTitle">Scanning active tab…</p>
+  <div class="grid" id="imageGrid">
+    <div class="empty">Looking for product images…</div>
+  </div>
+  <button type="button" class="cta" id="openBtn" disabled>Open in DIALFIT Studio →</button>
+  <a class="secondary" href="https://armin-git.github.io/dialfit/" target="_blank" rel="noopener">Open Studio without product</a>
+  <script src="popup.js"></script>
+</body>
+</html>
