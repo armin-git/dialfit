@@ -1055,6 +1055,31 @@ html, body {
   place-items: center;
 }
 
+.look-delete {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(11, 12, 16, 0.82);
+  color: #f3efe6;
+  font-size: 0.9rem;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  z-index: 2;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.look-delete:hover {
+  background: rgba(228, 113, 99, 0.9);
+  border-color: rgba(228, 113, 99, 1);
+  color: #140808;
+}
+
 .studio-footer {
   display: flex;
   justify-content: space-between;

@@ -519,6 +519,54 @@ async function loadEntriesFromCache() {
   }
 }
 
+async function deleteEntryFromCache(id) {
+  try {
+    const db = await openCacheDb();
+    await new Promise((resolve) => {
+      const tx = db.transaction(DIALFIT_CONFIG.CACHE_STORE, "readwrite");
+      tx.objectStore(DIALFIT_CONFIG.CACHE_STORE).delete(id);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+    db.close();
+  } catch {
+    // Ignore if unavailable
+  }
+}
+
+async function removeLookbookEntry(id) {
+  const idx = state.lookbook.findIndex((item) => item.id === id);
+  if (idx === -1) return;
+  const [removed] = state.lookbook.splice(idx, 1);
+  state.pickedForAB = state.pickedForAB.filter((pid) => pid !== id);
+  if (removed && typeof removed.url === "string" && removed.url.startsWith("blob:")) {
+    URL.revokeObjectURL(removed.url);
+  }
+  if (removed && typeof removed.beforeUrl === "string" && removed.beforeUrl.startsWith("blob:")) {
+    URL.revokeObjectURL(removed.beforeUrl);
+  }
+  await deleteEntryFromCache(id);
+
+  if (state.currentRender && state.currentRender.id === id) {
+    if (state.lookbook.length > 0) {
+      showMirrorRender(state.lookbook[0]);
+      setStageStatus(`${state.lookbook[0].watchTitle} · ${state.lookbook[0].caseSize}`, "live");
+    } else {
+      state.currentRender = null;
+      els.abWrap.classList.add("hidden");
+      els.compareWrap.classList.add("hidden");
+      els.previewPair.classList.remove("hidden");
+      els.critiqueCard.classList.add("hidden");
+      els.btnLoupe.disabled = true;
+      els.btnCritique.disabled = true;
+      els.btnDownload.disabled = true;
+      els.lastMeta.textContent = "Deleted saved render";
+      setStageStatus("Ready · Choose wrist & watch", "idle");
+    }
+  }
+  renderLookbook();
+}
+
 async function clearAllCache() {
   state.lookbook = [];
   state.pickedForAB = [];
@@ -848,36 +896,49 @@ function renderLookbook() {
   els.cacheMetaNote.textContent = `Cached locally (${state.lookbook.length} saved) · oldest ${formatDaysLeft(oldest.expiresAt).toLowerCase()}.`;
 
   state.lookbook.forEach((entry) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "look-item";
-    if (state.currentRender && state.currentRender.id === entry.id) btn.classList.add("active");
+    const card = document.createElement("div");
+    card.className = "look-item";
+    card.setAttribute("role", "button");
+    card.tabIndex = 0;
+    if (state.currentRender && state.currentRender.id === entry.id) card.classList.add("active");
     const pickIdx = state.pickedForAB.indexOf(entry.id);
-    if (pickIdx !== -1) btn.classList.add("picked");
+    if (pickIdx !== -1) card.classList.add("picked");
 
     const img = document.createElement("img");
     img.src = entry.url;
     img.alt = `${entry.watchTitle} ${entry.caseSize}`;
-    btn.appendChild(img);
+    card.appendChild(img);
 
     if (pickIdx !== -1) {
       const badge = document.createElement("span");
       badge.className = "look-badge";
       badge.textContent = pickIdx === 0 ? "A" : "B";
-      btn.appendChild(badge);
+      card.appendChild(badge);
     }
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "look-delete";
+    delBtn.title = "Delete from local cache";
+    delBtn.setAttribute("aria-label", `Delete ${entry.watchTitle} ${entry.caseSize}`);
+    delBtn.textContent = "×";
+    delBtn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      removeLookbookEntry(entry.id);
+    });
+    card.appendChild(delBtn);
 
     const meta = document.createElement("div");
     meta.className = "look-meta";
     meta.textContent = `${entry.caseSize} · ${entry.watchTitle}`;
-    btn.appendChild(meta);
+    card.appendChild(meta);
 
     const ttl = document.createElement("div");
     ttl.className = "look-ttl";
     ttl.textContent = formatDaysLeft(entry.expiresAt);
-    btn.appendChild(ttl);
+    card.appendChild(ttl);
 
-    btn.addEventListener("click", (ev) => {
+    const selectCard = (ev) => {
       if (ev.shiftKey) {
         togglePickAB(entry.id);
       } else {
@@ -885,9 +946,16 @@ function renderLookbook() {
         togglePickAB(entry.id);
       }
       renderLookbook();
+    };
+    card.addEventListener("click", selectCard);
+    card.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" || ev.key === " ") {
+        ev.preventDefault();
+        selectCard(ev);
+      }
     });
 
-    els.lookbookStrip.appendChild(btn);
+    els.lookbookStrip.appendChild(card);
   });
 
   const canAB = state.pickedForAB.length === 2 || state.lookbook.length >= 2;
