@@ -76,6 +76,7 @@ const els = {
 
   stageStatusDot: document.getElementById("stageStatusDot"),
   stageStatusText: document.getElementById("stageStatusText"),
+  btnNewPreview: document.getElementById("btnNewPreview"),
   btnLoupe: document.getElementById("btnLoupe"),
   btnCritique: document.getElementById("btnCritique"),
   btnDownload: document.getElementById("btnDownload"),
@@ -261,6 +262,23 @@ function updatePreviewImages() {
   els.previewCaseLabel.textContent = state.caseSize;
 }
 
+function showDraftPreview() {
+  updatePreviewImages();
+  els.abWrap.classList.add("hidden");
+  els.compareWrap.classList.add("hidden");
+  els.previewPair.classList.remove("hidden");
+  els.critiqueCard.classList.add("hidden");
+  els.btnNewPreview.classList.add("hidden");
+  els.btnLoupe.disabled = true;
+  els.btnCritique.disabled = true;
+  els.btnDownload.disabled = true;
+  state.zoomed = false;
+  els.compareWrap.classList.remove("zoomed");
+  els.btnLoupe.classList.remove("active");
+  els.btnLoupe.textContent = "Loupe 1×";
+  setStageStatus(`Ready · ${state.watchTitle} (${state.caseSize}) on ${state.wristSize} wrist`, "idle");
+}
+
 function selectWristPreset(btn) {
   els.wristPresets.querySelectorAll(".thumb-card").forEach((b) => b.classList.remove("selected"));
   btn.classList.add("selected");
@@ -269,7 +287,7 @@ function selectWristPreset(btn) {
   state.wristBlob = null;
   state.wristPreviewUrl = btn.dataset.wrist;
   els.wristStatusText.textContent = `Selected: ${state.wristLabel}`;
-  updatePreviewImages();
+  showDraftPreview();
 }
 
 function selectWatchPreset(btn) {
@@ -281,7 +299,7 @@ function selectWatchPreset(btn) {
   state.watchPreviewUrl = btn.dataset.watch;
   setActiveCaseSize(btn.dataset.size || "38mm");
   els.watchStatusText.textContent = `Selected: ${state.watchTitle} (${state.caseSize})`;
-  updatePreviewImages();
+  showDraftPreview();
 }
 
 function setActiveCaseSize(val) {
@@ -335,7 +353,7 @@ async function loadWatchFromUrl(rawUrl, customTitle = "", customSize = "") {
     state.watchTitle = customTitle.length > 0 ? customTitle : "Custom Watch";
     if (customSize.length > 0) setActiveCaseSize(customSize);
     els.watchStatusText.textContent = `Loaded: ${state.watchTitle} (${state.caseSize})`;
-    updatePreviewImages();
+    showDraftPreview();
   } catch (err) {
     showAlert(`Could not load that image URL directly due to site CORS rules (${err.message}). Download the image and click Upload above.`);
     els.watchStatusText.textContent = "Blocked by source site — please upload the file.";
@@ -407,7 +425,7 @@ function snapCamera() {
     state.wristLabel = "Live camera wrist";
     state.wristPreviewUrl = URL.createObjectURL(blob);
     els.wristStatusText.textContent = "Captured live wrist photo (kept in memory)";
-    updatePreviewImages();
+    showDraftPreview();
     closeCamera();
   }, "image/jpeg", 0.92);
 }
@@ -557,6 +575,7 @@ async function removeLookbookEntry(id) {
       els.compareWrap.classList.add("hidden");
       els.previewPair.classList.remove("hidden");
       els.critiqueCard.classList.add("hidden");
+      els.btnNewPreview.classList.add("hidden");
       els.btnLoupe.disabled = true;
       els.btnCritique.disabled = true;
       els.btnDownload.disabled = true;
@@ -575,6 +594,7 @@ async function clearAllCache() {
   els.compareWrap.classList.add("hidden");
   els.previewPair.classList.remove("hidden");
   els.critiqueCard.classList.add("hidden");
+  els.btnNewPreview.classList.add("hidden");
   els.btnLoupe.disabled = true;
   els.btnCritique.disabled = true;
   els.btnDownload.disabled = true;
@@ -757,6 +777,7 @@ function showMirrorRender(entry) {
   els.btnLoupe.disabled = false;
   els.btnCritique.disabled = false;
   els.btnDownload.disabled = false;
+  els.btnNewPreview.classList.remove("hidden");
 
   if (entry.critique) {
     applyCritiqueUI(entry.critique);
@@ -1076,7 +1097,7 @@ function init() {
     state.wristLabel = file.name;
     state.wristPreviewUrl = URL.createObjectURL(file);
     els.wristStatusText.textContent = `Uploaded: ${file.name} (kept in memory)`;
-    updatePreviewImages();
+    showDraftPreview();
   });
 
   els.watchFileInput.addEventListener("change", (ev) => {
@@ -1087,7 +1108,7 @@ function init() {
     state.watchTitle = file.name.replace(/\.[^.]+$/, "").slice(0, 32);
     state.watchPreviewUrl = URL.createObjectURL(file);
     els.watchStatusText.textContent = `Uploaded: ${file.name} (${state.caseSize})`;
-    updatePreviewImages();
+    showDraftPreview();
   });
 
   els.btnLoadWatchUrl.addEventListener("click", () => loadWatchFromUrl(els.watchUrlInput.value));
@@ -1108,6 +1129,7 @@ function init() {
   });
 
   els.btnRender.addEventListener("click", runTryOn);
+  els.btnNewPreview.addEventListener("click", showDraftPreview);
   els.compareRange.addEventListener("input", () => setSliderPosition(Number(els.compareRange.value)));
 
   els.btnLoupe.addEventListener("click", () => {
