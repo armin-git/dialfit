@@ -184,15 +184,15 @@
         <label class="field">
           <span>Rendering Model <small class="quest-tag">Quest-credit eligible</small></span>
           <select id="modelSelect">
-            <option value="black-forest-labs/flux.2-klein-4b">FLUX.2 Klein 4B — Fast (~$0.005)</option>
-            <option value="microsoft/mai-image-2.7-flash">MAI Image 2.7 Flash — Crisp (Token)</option>
+            <option value="microsoft/mai-image-2.7-flash">MAI Image 2.7 Flash — Sharp (Default)</option>
+            <option value="black-forest-labs/flux.2-klein-4b">FLUX.2 Klein 4B — Budget (~$0.005)</option>
             <option value="black-forest-labs/flux.2-flex">FLUX.2 Flex — Studio Detail (~$0.0375)</option>
           </select>
         </label>
 
         <button type="button" class="btn-primary" id="btnRender">
           <span class="btn-label">Try It On My Wrist</span>
-          <span class="btn-cost" id="btnCostHint">~$0.005</span>
+          <span class="btn-cost" id="btnCostHint">Token</span>
         </button>
         <p class="disclaimer-inline">AI visualization for style preview — not a millimeter-accurate sizing guarantee.</p>
       </section>
@@ -238,7 +238,7 @@
             </div>
             <span class="img-badge left">BEFORE</span>
             <span class="img-badge right">TRY-ON</span>
-            <input type="range" id="compareRange" class="compare-range" min="0" max="100" value="62" aria-label="Before and after comparison slider">
+            <input type="range" id="compareRange" class="compare-range" min="0" max="100" value="42" aria-label="Before and after comparison slider">
           </div>
 
           <!-- Side-by-side compare two lookbook renders -->
@@ -296,12 +296,13 @@
       <div class="lookbook-card">
         <div class="lookbook-head">
           <div>
-            <h3>Comparison Tray <span class="count-pill" id="lookbookCount">0 / 4</span></h3>
-            <p class="micro-note">Render multiple sizes or metals, then compare any two side-by-side.</p>
+            <h3>Comparison Tray <span class="count-pill" id="lookbookCount">0 / 8</span></h3>
+            <p class="micro-note" id="cacheMetaNote">Saved locally in your browser · auto-expires after 30 days.</p>
           </div>
           <div class="head-actions">
             <button type="button" class="btn-mini" id="btnCompareAB" disabled>Compare A vs B</button>
             <button type="button" class="btn-mini" id="btnExportAB" disabled>Export Sheet</button>
+            <button type="button" class="btn-mini" id="btnClearCache" disabled>Clear Cache</button>
           </div>
         </div>
         <div class="lookbook-strip" id="lookbookStrip">

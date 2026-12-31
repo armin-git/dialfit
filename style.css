@@ -629,9 +629,9 @@ html, body {
 
 .mirror-viewport {
   position: relative;
-  min-height: 460px;
-  aspect-ratio: 1 / 0.86;
-  max-height: 640px;
+  min-height: 400px;
+  aspect-ratio: 1 / 1;
+  max-height: 620px;
   width: 100%;
   display: flex;
   align-items: center;
@@ -692,10 +692,13 @@ html, body {
 /* Before/After Compare */
 .compare-wrap {
   position: relative;
-  width: 100%;
   height: 100%;
+  max-width: 100%;
+  aspect-ratio: 1 / 1;
+  margin: 0 auto;
   overflow: hidden;
   user-select: none;
+  background: #090a0d;
 }
 
 .compare-img {
@@ -703,7 +706,7 @@ html, body {
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
   background: #090a0d;
   transition: transform 0.18s ease-out;
 }
@@ -716,18 +719,19 @@ html, body {
 .after-clip {
   position: absolute;
   inset: 0;
-  clip-path: inset(0 0 0 38%);
+  clip-path: inset(0 0 0 42%);
 }
 
 .compare-divider {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 38%;
+  left: 42%;
   width: 2px;
   background: var(--brass-bright);
   pointer-events: none;
   box-shadow: 0 0 12px rgba(216, 180, 108, 0.65);
+  transform: translateX(-1px);
 }
 
 .divider-handle {
@@ -1026,6 +1030,13 @@ html, body {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.look-item .look-ttl {
+  padding: 0 8px 6px;
+  font-size: 0.61rem;
+  font-family: var(--mono);
+  color: var(--dim);
 }
 
 .look-badge {

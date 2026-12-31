@@ -13,9 +13,9 @@ Try wristwatches, straps, and bracelets **on your own wrist before you buy** —
 ## What Makes DIALFIT Different
 
 - **Built specifically for watches & straps** — compare case diameter (`34mm`–`44mm`), metal finish, and strap tone against your wrist size (`15 cm`–`21 cm`) and skin tone.
-- **Two-image real AI try-on** — sends both your wrist photo and the product photo directly to `POST https://gen.pollinations.ai/v1/images/edits` using Quest-credit-eligible multi-reference models (`black-forest-labs/flux.2-klein-4b` default, `microsoft/mai-image-2.7-flash`, `black-forest-labs/flux.2-flex`).
+- **Two-image real AI try-on** — sends both your wrist photo and the product photo directly to `POST https://gen.pollinations.ai/v1/images/edits` using Quest-credit-eligible multi-reference models (`microsoft/mai-image-2.7-flash` sharp default, `black-forest-labs/flux.2-klein-4b`, `black-forest-labs/flux.2-flex`).
 - **Interactive Before / After split slider + 1.6× zoom loupe** — drag smoothly across your bare wrist vs. the rendered try-on.
-- **Side-by-side comparison tray & PNG export** — render multiple sizes or metals (`38mm` vs `44mm`) and export a comparison sheet.
+- **30-day local cache (IndexedDB) + comparison tray** — saves up to 8 renders and critiques privately in your browser, automatically expires entries after 30 days, and lets you compare any two side-by-side or export a PNG sheet.
 - **Optional AI Fit & Style Critique** — one-click read from `openai/gpt-6-luna` on lug-to-wrist proportion, metal harmony, and occasion fit (strict JSON validation, no fabricated scores).
 - **Private & browser-only** — zero third-party backend; uploaded/camera wrist photos stay in browser memory and are sent directly to Pollinations only when you click **Try It On My Wrist**.
 
@@ -35,7 +35,7 @@ The studio opens prefilled with the product photo, title, and auto-detected case
 
 ---
 
-## Real Output Example (`black-forest-labs/flux.2-klein-4b`)
+## Real Output Example (`microsoft/mai-image-2.7-flash`)
 
 | Before (`assets/wrist-light.png`) | Watch (`assets/watch-field-38.png`) | After (`assets/sample-tryon.png`) |
 | :---: | :---: | :---: |

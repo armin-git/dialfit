@@ -7,7 +7,10 @@ const DIALFIT_CONFIG = {
   API_BASE: "https://gen.pollinations.ai",
   ENTER_AUTH: "https://enter.pollinations.ai/authorize",
   STORAGE_KEY: "dialfit_polli_sk",
-  MAX_LOOKBOOK: 4,
+  MAX_LOOKBOOK: 8,
+  CACHE_DB: "dialfit_cache_v1",
+  CACHE_STORE: "renders",
+  CACHE_TTL_MS: 30 * 24 * 60 * 60 * 1000, // 30 days
 };
 
 const MODEL_HINTS = {
@@ -112,9 +115,11 @@ const els = {
   critiqueTip: document.getElementById("critiqueTip"),
 
   lookbookCount: document.getElementById("lookbookCount"),
+  cacheMetaNote: document.getElementById("cacheMetaNote"),
   lookbookStrip: document.getElementById("lookbookStrip"),
   btnCompareAB: document.getElementById("btnCompareAB"),
   btnExportAB: document.getElementById("btnExportAB"),
+  btnClearCache: document.getElementById("btnClearCache"),
   lastMeta: document.getElementById("lastMeta"),
 
   cameraModal: document.getElementById("cameraModal"),
@@ -407,21 +412,177 @@ function snapCamera() {
   }, "image/jpeg", 0.92);
 }
 
+/* ---------- 30-Day Local Cache (IndexedDB) ---------- */
+
+function openCacheDb() {
+  return new Promise((resolve, reject) => {
+    if (typeof indexedDB === "undefined") {
+      reject(new Error("IndexedDB unavailable"));
+      return;
+    }
+    const req = indexedDB.open(DIALFIT_CONFIG.CACHE_DB, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (db.objectStoreNames.contains(DIALFIT_CONFIG.CACHE_STORE) === false) {
+        db.createObjectStore(DIALFIT_CONFIG.CACHE_STORE, { keyPath: "id" });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error("IndexedDB open failed"));
+  });
+}
+
+async function saveEntryToCache(entry) {
+  try {
+    const db = await openCacheDb();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(DIALFIT_CONFIG.CACHE_STORE, "readwrite");
+      const store = tx.objectStore(DIALFIT_CONFIG.CACHE_STORE);
+      store.put({
+        id: entry.id,
+        blob: entry.blob,
+        beforeBlob: entry.beforeBlob || null,
+        watchTitle: entry.watchTitle,
+        caseSize: entry.caseSize,
+        wristSize: entry.wristSize,
+        model: entry.model,
+        elapsedSec: entry.elapsedSec,
+        critique: entry.critique || null,
+        createdAt: entry.createdAt,
+        expiresAt: entry.expiresAt,
+      });
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  } catch {
+    // Gracefully stay in-memory if storage is blocked
+  }
+}
+
+async function loadEntriesFromCache() {
+  try {
+    const db = await openCacheDb();
+    const now = Date.now();
+    const all = await new Promise((resolve, reject) => {
+      const tx = db.transaction(DIALFIT_CONFIG.CACHE_STORE, "readonly");
+      const req = tx.objectStore(DIALFIT_CONFIG.CACHE_STORE).getAll();
+      req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+      req.onerror = () => reject(req.error);
+    });
+
+    const expiredIds = [];
+    const valid = [];
+    for (const item of all) {
+      if (typeof item.expiresAt !== "number" || now >= item.expiresAt || (item.blob instanceof Blob) === false) {
+        expiredIds.push(item.id);
+      } else {
+        valid.push(item);
+      }
+    }
+
+    valid.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    if (valid.length > DIALFIT_CONFIG.MAX_LOOKBOOK) {
+      for (const extra of valid.slice(DIALFIT_CONFIG.MAX_LOOKBOOK)) {
+        expiredIds.push(extra.id);
+      }
+    }
+
+    if (expiredIds.length > 0) {
+      await new Promise((resolve) => {
+        const tx = db.transaction(DIALFIT_CONFIG.CACHE_STORE, "readwrite");
+        const store = tx.objectStore(DIALFIT_CONFIG.CACHE_STORE);
+        expiredIds.forEach((id) => store.delete(id));
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      });
+    }
+
+    db.close();
+    return valid.slice(0, DIALFIT_CONFIG.MAX_LOOKBOOK).map((item) => ({
+      id: item.id,
+      blob: item.blob,
+      url: URL.createObjectURL(item.blob),
+      beforeBlob: item.beforeBlob instanceof Blob ? item.beforeBlob : null,
+      beforeUrl: item.beforeBlob instanceof Blob ? URL.createObjectURL(item.beforeBlob) : state.wristPreviewUrl,
+      watchTitle: item.watchTitle,
+      caseSize: item.caseSize,
+      wristSize: item.wristSize,
+      model: item.model,
+      elapsedSec: item.elapsedSec,
+      critique: item.critique || null,
+      createdAt: item.createdAt,
+      expiresAt: item.expiresAt,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+async function clearAllCache() {
+  state.lookbook = [];
+  state.pickedForAB = [];
+  state.currentRender = null;
+  els.abWrap.classList.add("hidden");
+  els.compareWrap.classList.add("hidden");
+  els.previewPair.classList.remove("hidden");
+  els.critiqueCard.classList.add("hidden");
+  els.btnLoupe.disabled = true;
+  els.btnCritique.disabled = true;
+  els.btnDownload.disabled = true;
+  els.lastMeta.textContent = "Cache cleared";
+  setStageStatus("Ready · Choose wrist & watch", "idle");
+  try {
+    const db = await openCacheDb();
+    await new Promise((resolve) => {
+      const tx = db.transaction(DIALFIT_CONFIG.CACHE_STORE, "readwrite");
+      tx.objectStore(DIALFIT_CONFIG.CACHE_STORE).clear();
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+    db.close();
+  } catch {
+    // Ignore if unavailable
+  }
+  renderLookbook();
+}
+
+function formatDaysLeft(expiresAt) {
+  const diff = expiresAt - Date.now();
+  if (diff <= 0) return "Expired";
+  const days = Math.ceil(diff / (24 * 60 * 60 * 1000));
+  return days === 1 ? "Expires in 1d" : `Expires in ${days}d`;
+}
+
+async function normalizeSquareBlob(blob, size = 1024) {
+  const bitmap = await createImageBitmap(blob);
+  const side = Math.min(bitmap.width, bitmap.height);
+  const sx = (bitmap.width - side) / 2;
+  const sy = (bitmap.height - side) / 2;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(bitmap, sx, sy, side, side, 0, 0, size, size);
+  if (typeof bitmap.close === "function") bitmap.close();
+  return await new Promise((resolve, reject) => {
+    canvas.toBlob((out) => (out ? resolve(out) : reject(new Error("Could not normalize wrist image."))), "image/jpeg", 0.92);
+  });
+}
+
 /* ---------- Core AI Try-On Render ---------- */
 
 function buildTryOnPrompt() {
   const fitStyle = els.fitStyleSelect.value;
   const scene = els.sceneSelect.value;
   return [
-    "Photorealistic luxury wristwatch virtual try-on photograph.",
-    "Image 1 is the person's bare wrist and hand.",
-    "Image 2 is the exact wristwatch/bracelet product to wear.",
-    `Place the exact watch from Image 2 onto the wrist from Image 1, worn ${fitStyle}.`,
-    `Scale the watch realistically for a ${state.caseSize} case diameter on a ${state.wristSize} circumference wrist.`,
-    "Preserve the person's skin tone, arm hair, hand pose, background desk surface, and natural skin creases from Image 1.",
-    "Preserve the exact dial color, bezel, crown, lugs, hands, and strap material from Image 2.",
-    `Cast realistic soft contact shadows under the lugs and strap. Lighting: ${scene}.`,
-    "Sharp editorial macro photography, natural reflections on sapphire crystal, no text overlays, no watermarks, no extra fingers or duplicate watches.",
+    "Edit Image 1 by putting the single wristwatch from Image 2 onto the person's narrow left wrist joint.",
+    `The watch sits ${fitStyle} and its strap wraps cleanly around the wrist bone with realistic soft contact shadows.`,
+    `Scale the watch naturally for a ${state.caseSize} case diameter on a ${state.wristSize} circumference wrist.`,
+    "Keep the back of the hand, knuckles, and all five fingers completely bare skin just like Image 1.",
+    "Preserve the exact dial design, indices, hands, bezel, crown, lugs, and strap material from Image 2.",
+    `Preserve the exact skin tone, freckles, hand pose, and background surface from Image 1. Lighting: ${scene}.`,
+    "Sharp editorial macro photography with natural sapphire crystal reflection.",
   ].join(" ");
 }
 
@@ -438,13 +599,14 @@ async function runTryOn() {
   setLoading(true, "Fitting watch onto wrist…", `Calling ${model} with both reference images`);
 
   try {
-    const [wristBlob, watchBlob] = await Promise.all([
+    const [rawWristBlob, watchBlob] = await Promise.all([
       resolveBlob(state.wristSource, state.wristBlob),
       resolveBlob(state.watchSource, state.watchBlob),
     ]);
+    const wristSquareBlob = await normalizeSquareBlob(rawWristBlob, 1024);
 
     const form = new FormData();
-    form.append("image", wristBlob, "wrist.png");
+    form.append("image", wristSquareBlob, "wrist.jpg");
     form.append("image", watchBlob, "watch.png");
     form.append("model", model);
     form.append("prompt", buildTryOnPrompt());
@@ -496,16 +658,21 @@ async function runTryOn() {
     }
 
     const elapsedSec = ((performance.now() - startedAt) / 1000).toFixed(1);
+    const now = Date.now();
     const entry = {
-      id: `${Date.now()}`,
+      id: `${now}-${Math.random().toString(36).slice(2, 6)}`,
       url: resultDataUrl,
       blob: resultBlob,
-      beforeUrl: state.wristPreviewUrl,
+      beforeBlob: wristSquareBlob,
+      beforeUrl: URL.createObjectURL(wristSquareBlob),
       watchTitle: state.watchTitle,
       caseSize: state.caseSize,
       wristSize: state.wristSize,
       model,
       elapsedSec,
+      critique: null,
+      createdAt: now,
+      expiresAt: now + DIALFIT_CONFIG.CACHE_TTL_MS,
     };
 
     state.currentRender = entry;
@@ -514,6 +681,7 @@ async function runTryOn() {
       state.lookbook = state.lookbook.slice(0, DIALFIT_CONFIG.MAX_LOOKBOOK);
     }
 
+    await saveEntryToCache(entry);
     showMirrorRender(entry);
     renderLookbook();
     setStageStatus(`${entry.watchTitle} · ${entry.caseSize} on ${entry.wristSize} wrist (${elapsedSec}s)`, "live");
@@ -541,12 +709,29 @@ function showMirrorRender(entry) {
   els.btnLoupe.disabled = false;
   els.btnCritique.disabled = false;
   els.btnDownload.disabled = false;
+
+  if (entry.critique) {
+    applyCritiqueUI(entry.critique);
+  } else {
+    els.critiqueCard.classList.add("hidden");
+  }
+}
+
+function applyCritiqueUI(parsed) {
+  els.critiqueScore.textContent = String(Math.round(parsed.proportionScore));
+  els.critiqueLabel.textContent = parsed.proportionLabel;
+  els.critiqueVerdict.textContent = parsed.verdict;
+  els.critiqueMetal.textContent = parsed.metalHarmony;
+  els.critiqueOccasion.textContent = parsed.occasionFit;
+  els.critiqueTip.textContent = parsed.tip;
+  els.critiqueCard.classList.remove("hidden");
 }
 
 function setSliderPosition(percent) {
   const clamped = Math.max(0, Math.min(100, percent));
-  els.afterClip.style.clipPath = `inset(0 0 0 ${100 - clamped}%)`;
-  els.compareDivider.style.left = `${100 - clamped}%`;
+  // Left side (0..clamped) = BEFORE bare wrist; Right side (clamped..100) = TRY-ON result.
+  els.afterClip.style.clipPath = `inset(0 0 0 ${clamped}%)`;
+  els.compareDivider.style.left = `${clamped}%`;
 }
 
 /* ---------- AI Style & Proportion Critique ---------- */
@@ -629,13 +814,9 @@ async function runCritique() {
       throw new Error("Model returned an incomplete critique payload. Please retry.");
     }
 
-    els.critiqueScore.textContent = String(Math.round(parsed.proportionScore));
-    els.critiqueLabel.textContent = parsed.proportionLabel;
-    els.critiqueVerdict.textContent = parsed.verdict;
-    els.critiqueMetal.textContent = parsed.metalHarmony;
-    els.critiqueOccasion.textContent = parsed.occasionFit;
-    els.critiqueTip.textContent = parsed.tip;
-    els.critiqueCard.classList.remove("hidden");
+    state.currentRender.critique = parsed;
+    await saveEntryToCache(state.currentRender);
+    applyCritiqueUI(parsed);
     refreshKeyStatus();
   } catch (err) {
     showAlert(`Fit critique failed: ${err.message}`);
@@ -649,17 +830,22 @@ async function runCritique() {
 
 function renderLookbook() {
   els.lookbookCount.textContent = `${state.lookbook.length} / ${DIALFIT_CONFIG.MAX_LOOKBOOK}`;
+  els.btnClearCache.disabled = state.lookbook.length === 0;
   els.lookbookStrip.innerHTML = "";
 
   if (state.lookbook.length === 0) {
     const empty = document.createElement("div");
     empty.className = "lookbook-empty";
-    empty.textContent = "Your rendered try-ons will appear here for instant side-by-side comparison.";
+    empty.textContent = "Your rendered try-ons will appear here (saved locally for 30 days).";
     els.lookbookStrip.appendChild(empty);
+    els.cacheMetaNote.textContent = "Saved locally in your browser · auto-expires after 30 days.";
     els.btnCompareAB.disabled = true;
     els.btnExportAB.disabled = true;
     return;
   }
+
+  const oldest = state.lookbook[state.lookbook.length - 1];
+  els.cacheMetaNote.textContent = `Cached locally (${state.lookbook.length} saved) · oldest ${formatDaysLeft(oldest.expiresAt).toLowerCase()}.`;
 
   state.lookbook.forEach((entry) => {
     const btn = document.createElement("button");
@@ -685,6 +871,11 @@ function renderLookbook() {
     meta.className = "look-meta";
     meta.textContent = `${entry.caseSize} · ${entry.watchTitle}`;
     btn.appendChild(meta);
+
+    const ttl = document.createElement("div");
+    ttl.className = "look-ttl";
+    ttl.textContent = formatDaysLeft(entry.expiresAt);
+    btn.appendChild(ttl);
 
     btn.addEventListener("click", (ev) => {
       if (ev.shiftKey) {
@@ -871,6 +1062,7 @@ function init() {
   els.btnDownload.addEventListener("click", downloadCurrent);
   els.btnCompareAB.addEventListener("click", openABCompare);
   els.btnExportAB.addEventListener("click", exportABSheet);
+  els.btnClearCache.addEventListener("click", clearAllCache);
   els.btnCloseAB.addEventListener("click", () => {
     if (state.currentRender !== null) showMirrorRender(state.currentRender);
   });
@@ -883,6 +1075,17 @@ function init() {
   els.btnExtensionModal.addEventListener("click", () => els.extensionModal.classList.remove("hidden"));
   els.btnCloseExtModal.addEventListener("click", () => els.extensionModal.classList.add("hidden"));
   els.btnCloseExtOk.addEventListener("click", () => els.extensionModal.classList.add("hidden"));
+
+  // Restore cached renders (30-day TTL)
+  loadEntriesFromCache().then((cached) => {
+    if (cached.length > 0) {
+      state.lookbook = cached;
+      showMirrorRender(cached[0]);
+      setStageStatus(`Restored ${cached[0].watchTitle} · ${cached[0].caseSize} from 30d cache`, "live");
+      els.lastMeta.textContent = `${cached[0].model} · cached`;
+      renderLookbook();
+    }
+  });
 }
 
 init();
